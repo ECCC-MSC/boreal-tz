@@ -1,0 +1,35 @@
+# Draft entry for ops.variable_dictionary.yaml (VarCom / dictop)
+# Target repository: operational dictionary (dictop)
+# Schema: msc-nwep-parameter-definitions_pretty.yaml (v3.0.0)
+#
+# Notes:
+# - Uses existing dictionary unit anchor `*unit_1_hour_000` (udunits2: "h").
+# - Sign convention: local_time = UTC + TZO (e.g., EST = -5.0, EDT = -4.0, NST = -3.5).
+# - Float32 / 16-bit FST packing represents all 15-minute (0.25 h) and 30-minute (0.5 h)
+#   time zone offsets exactly.
+
+parameters:
+  TZO:
+    status: "operational"
+    created: "2026-12-17"
+    updated: "2026-12-17"
+    source: "CMDS/boreal-tz"
+    title: &description_parameter_TZO
+      fr: "Décalage horaire par rapport à UTC"
+      en: "Time zone offset from UTC"
+    description:
+      fr: "Décalage horaire local par rapport au temps universel coordonné (heure locale = UTC + TZO), incluant l'heure avancée."
+      en: "Local time zone offset from Coordinated Universal Time (local_time = UTC + TZO), including daylight saving time."
+    pack: 16
+    units: *unit_1_hour_000
+    mappings:
+      cf: null
+      opendata: "TimeZoneOffset"
+      wmo: null
+    domain:
+      type: "real"
+      range:
+        precision: null
+        magnitude: null
+        min: -12.0
+        max: 14.0

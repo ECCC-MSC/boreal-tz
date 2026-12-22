@@ -1,0 +1,207 @@
+[build-system]
+requires = ["hatchling", "hatch-vcs"]
+build-backend = "hatchling.build"
+
+[project]
+name = "boreal-tz"
+dynamic = ["version"]
+description = "Mojo-accelerated UTC timezone offset (TZO) library for Boreal / xarray / FST grids"
+readme = "README.md"
+license = "LGPL-3.0-or-later"
+requires-python = ">=3.12"
+authors = [{ name = "Environment and Climate Change Canada" }]
+dependencies = [
+  "numpy>=2",
+  "xarray>=2024.1",
+  "tzdata",
+]
+
+[project.optional-dependencies]
+io = ["boreal-io"]
+aether = ["aether"]
+asset-build = ["shapely>=2.0"]
+zarr = ["zarr"]
+netcdf = ["netcdf4"]
+parquet = ["pyarrow>=16"]
+geoparquet = ["pyarrow>=16", "shapely>=2.0"]
+polars = ["polars>=1.0"]
+dask = ["dask[array]>=2024.1"]
+
+[project.urls]
+Homepage = "https://github.com/ECCC-MSC/boreal-tz"
+"Bug Tracker" = "https://github.com/ECCC-MSC/boreal-tz/issues"
+
+[project.scripts]
+boreal-tz = "boreal.tz.cli:main"
+
+[tool.hatch.version]
+source = "vcs"
+scheme = "calver"
+pattern = "v{year}.{month}.{build}"
+raw-options = { root = ".", git_describe_command = "git describe --dirty --tags --long --match 'v20*'" }
+fallback-version = "2026.12.0"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/boreal"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"src/boreal_tz_kernels.mojo" = "boreal_tz_kernels.mojo"
+"src/boreal_tz_kernel_parts" = "boreal_tz_kernel_parts"
+
+[tool.hatch.build.hooks.custom]
+path = "scripts/hatch_mojo_hook.py"
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "src/boreal",
+  "src/boreal_tz_kernels.mojo",
+  "src/boreal_tz_kernel_parts",
+  "scripts/hatch_mojo_hook.py",
+  "scripts/build_mojo_extensions.sh",
+  "scripts/lib_mojo_isa.sh",
+  "docs",
+  "README.md",
+  "pyproject.toml",
+  "LICENSE",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = ["-ra"]
+markers = [
+  "unit: pure unit tests without full global asset or network",
+  "asset: tests using the compiled global+NRCan .tzbin asset",
+  "io: tests exercising boreal-io FST round-trips",
+  "live: tests requiring live HPC ops suites or weong2zarr-lib data",
+  "oracle: tests comparing against raw unsimplified Shapely polygon oracle",
+  "bench: wall-time benchmark suite",
+]
+
+[tool.pixi.workspace]
+channels = [
+  "https://conda.modular.com/max-nightly",
+  "fortiers",
+  "conda-forge",
+]
+platforms = ["linux-64"]
+channel-priority = "disabled"
+
+[tool.pixi.dependencies]
+# Keep in lock-step with boreal-stat / boreal-postproc / boreal-io / aether.
+max = "==26.8.0.dev2026111105"
+mojo = "==1.3.0.dev2026111105"
+python = ">=3.12,<3.14"
+numpy = ">=2,<3"
+xarray = ">=2024.1"
+tzdata = "*"
+
+[tool.pixi.feature.local.pypi-dependencies]
+boreal-tz = { path = ".", editable = true }
+
+[tool.pixi.feature.dev.dependencies]
+pytest = ">=8.0"
+patchelf = "*"
+shapely = ">=2.0"
+pyyaml = ">=6"
+pyarrow = ">=16"
+pandas = ">=2"
+polars = ">=1.0"
+dask = ">=2024.1"
+zarr = ">=2.18,<3"
+netcdf4 = "*"
+aether = ">=2026.9"
+
+[tool.pixi.feature.dev.pypi-dependencies]
+ruff = ">=0.16.2,<0.17"
+ty = ">=0.0.69,<0.0.70"
+boreal-io = { path = "../boreal-io", editable = true }
+
+[tool.pixi.feature.packaging.dependencies]
+hatch = "*"
+hatchling = "*"
+hatch-vcs = "*"
+jinja2 = "*"
+rattler-build = "*"
+pyyaml = "*"
+tomli = ">=2.0.1"
+patchelf = "*"
+
+[tool.pixi.environments]
+default = { features = ["local"], solve-group = "default" }
+packaging = { features = ["local", "packaging"], solve-group = "default" }
+
+[tool.pixi.environments.dev]
+features = ["local", "dev"]
+solve-group = "default"
+
+[tool.pixi.tasks]
+mojo-check = "python -c \"import boreal.tz._mojo as m; print('mojo ok', m.available())\""
+
+[tool.pixi.feature.dev.tasks]
+lint = "ruff check src tests scripts && ruff format --check src tests scripts"
+lint-fix = "ruff check src tests scripts --fix && ruff format src tests scripts"
+typecheck = "ty check"
+build-mojo-ext = { cmd = "bash scripts/build_mojo_extensions.sh", description = "Build boreal_tz_kernels.so" }
+rebuild-asset = { cmd = "python -m boreal.tz.cli rebuild-asset", description = "Fetch NRCan + TBB and rebuild boreal_tz.tzbin" }
+check-upstream = { cmd = "python -m boreal.tz.cli check-upstream", description = "Check if NRCan or TBB released newer timezone boundaries" }
+test = "pytest -q -m 'not bench' tests"
+test-unit = "pytest -q -m unit tests"
+bench = "python scripts/bench_tzo.py"
+
+[tool.pixi.feature.packaging.tasks]
+generate-recipe = "python scripts/generate_recipe.py"
+build-mojo-ext = { cmd = "bash scripts/build_mojo_extensions.sh", description = "Build boreal_tz_kernels.so" }
+conda-build = "bash scripts/conda/build.sh"
+conda-test = "bash scripts/conda/test_package.sh"
+test-publish = "bash scripts/conda/test_publish.sh"
+index-channel = "bash scripts/conda/index_channel.sh"
+ssm-package = "bash scripts/ssm/make_ssm_package.sh"
+ssm-deploy = "bash scripts/ssm/deploy_ssm_package.sh"
+
+[tool.boreal-tz]
+conda_output = "build/channel"
+publish_dir = ""
+publish_group = "eccc_cmd_shared"
+fortiers_owner = "fortiers"
+fortiers_channel = ""
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+src = ["src"]
+extend-exclude = ["src/boreal_tz_kernels.mojo", "src/boreal_tz_kernel_parts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+ignore = [
+  "E501",
+  "B008",
+  "SIM108",
+  "RUF002",
+  "RUF003",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["E402"]
+"**/__init__.py" = ["F401"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.ty.environment]
+python-version = "3.12"
+python = "./.pixi/envs/dev"
+
+[tool.ty.src]
+include = ["src/boreal"]
+exclude = ["build/**", ".pixi/**"]
+
+[tool.ty.rules]
+unresolved-import = "warn"
+possibly-missing-attribute = "warn"
+invalid-argument-type = "warn"
+invalid-assignment = "warn"
+invalid-return-type = "warn"
+not-subscriptable = "warn"

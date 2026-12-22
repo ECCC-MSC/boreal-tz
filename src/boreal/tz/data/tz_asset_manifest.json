@@ -1,0 +1,17 @@
+{
+  "built_at": "2026-12-17T18:16:39.806415Z",
+  "nrcan_author": "Canada Centre for Mapping and Earth Observation, Natural Resources Canada. 2025",
+  "nrcan_comments_sha256": "c7cfb496d297d3d25ac55d9d72989636a17bf1bc27b06613668c849134d406c0",
+  "nrcan_feature_hash": "1a5d296f337ab05039f32d6874fa0c8895c9bba2e3ceb2707f1900ee6ecd708a",
+  "nrcan_layer0_count": 6,
+  "nrcan_layer1_count": 6,
+  "nrcan_polygon_count": 3849,
+  "nrcan_title": "Time zones in Canada",
+  "simplify_tol": 0.0005,
+  "tbb_asset": "timezones-with-oceans.geojson.zip",
+  "tbb_asset_size": 56156331,
+  "tbb_download_url": "https://github.com/evansiroky/timezone-boundary-builder/releases/download/2026f/timezones-with-oceans.geojson.zip",
+  "tbb_feature_count": 444,
+  "tbb_published_at": "2026-11-01T03:58:16Z",
+  "tbb_release": "2026f"
+}
