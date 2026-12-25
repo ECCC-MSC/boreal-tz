@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import glob
 import os
+import glob
 from pathlib import Path
 
 import numpy as np
@@ -17,7 +17,6 @@ pytestmark = [pytest.mark.live, pytest.mark.asset]
 WEONG_GRID_CACHE_DIR = Path(os.environ.get("WEONG_GRID_CACHE_DIR", ".no-weong-grid-cache"))
 VOF_ZARR_PATH = Path(os.environ.get("VOF_ZARR_PATH", ".no-vof-zarr"))
 _OPS_ROOT = Path(os.environ.get("CMC_OPS_SUITES_ROOT", ".no-ops-root"))
-
 LIVE_FST_DIRS = {
     "hrdps": _OPS_ROOT / "hrdps_national/n1/gridpt.usr/prog/diag",
     "gdps_g0": _OPS_ROOT / "gdps/g0/gridpt.usr/prog/diag",

@@ -21,7 +21,7 @@ from boreal.tz.xarray_api import attach_tzo, timezone_offset
 try:
     __version__ = version("boreal-tz")
 except PackageNotFoundError:
-    __version__ = "2026.12.0.dev0"
+    __version__ = "2026.12.0"
 
 __all__ = [
     "__version__",

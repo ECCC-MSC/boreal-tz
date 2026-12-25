@@ -13,7 +13,7 @@ build:
     - "export HATCH_VCS_PRETEND_VERSION=\"{{ version }}\""
     # Hatch mojo-ext hook compiles boreal_tz_kernels.so and force-includes it in the wheel.
     - "python -m hatchling build"
-    - "python -m pip install dist/*.whl"
+    - "python -m pip install --no-deps dist/*.whl"
 
 requirements:
   host:
@@ -21,8 +21,11 @@ requirements:
     - pip
     - hatchling
     - hatch-vcs
+    - if: linux
+      then:
+        - patchelf
     # Needed by scripts/hatch_mojo_hook.py -> mojo build --emit shared-lib.
-    - max ==26.8.0.dev2026111105
+    - {{ max_spec }}
   run:
     - python
 {% for dep in dependencies %}

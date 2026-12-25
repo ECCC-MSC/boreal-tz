@@ -65,7 +65,7 @@ index_subdir_in_staging() {
     cp -a "${pkgs[@]}" "${staging}/${sub}/"
   fi
   echo "  staging index ${sub} -> ${staging}"
-  conda index --subdir "${sub}" "${staging}"
+  conda index --threads 1 --subdir "${sub}" "${staging}"
   for meta in repodata.json repodata_from_packages.json current_repodata.json index.html; do
     [[ -f "${staging}/${sub}/${meta}" ]] || continue
     cp -a "${staging}/${sub}/${meta}" "${subpath}/${meta}"
@@ -87,14 +87,14 @@ done
 
 if [[ "${INDEX_IN_PLACE}" -eq 1 ]]; then
   echo "Indexing channel: ${CHANNEL_ROOT} (linux-64 + noarch)"
-  conda index "${CHANNEL_ROOT}"
+  conda index --threads 1 "${CHANNEL_ROOT}"
 else
   echo "Indexing channel: ${CHANNEL_ROOT} (mixed: in-place + staging)"
   for sub in linux-64 noarch; do
     rc=0
     prepare_subdir_for_index "${sub}" || rc=$?
     if [[ "${rc}" -eq 0 ]]; then
-      conda index --subdir "${sub}" "${CHANNEL_ROOT}"
+      conda index --threads 1 --subdir "${sub}" "${CHANNEL_ROOT}"
     else
       index_subdir_in_staging "${sub}"
     fi

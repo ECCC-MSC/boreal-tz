@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import sys
@@ -29,13 +30,21 @@ with open(PYPROJECT_PATH, "rb") as f:
 project_data = pyproject_data["project"]
 pixi_data = pyproject_data["tool"]["pixi"]
 
-result = subprocess.run(
-    [sys.executable, "-m", "hatch", "version"],
-    capture_output=True,
-    text=True,
-    check=True,
-)
-version = result.stdout.strip()
+pretend = (
+    os.environ.get("HATCH_VCS_PRETEND_VERSION") or os.environ.get("SETUPTOOLS_SCM_PRETEND_VERSION") or ""
+).strip()
+if pretend:
+    version = pretend
+else:
+    result = subprocess.run(
+        [sys.executable, "-m", "hatch", "version"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    version = result.stdout.strip()
+# Conda versions must not contain PEP 440 local (+g...) segments.
+version = version.split("+", 1)[0]
 
 
 def conda_build_number(version_str: str) -> int:
@@ -64,10 +73,16 @@ SPDX_LICENSE_MAP = {
 license_str = SPDX_LICENSE_MAP.get(license_str, license_str) or "LGPL-3.0-or-later"
 
 
+max_pin = pixi_data.get("dependencies", {}).get("max", "").strip()
+if not max_pin:
+    raise SystemExit("ERROR: missing [tool.pixi.dependencies].max in pyproject.toml")
+max_spec = f"max {max_pin}"
+
+
 def pixi_pin_to_conda(dep_name: str, pin: str) -> str:
     """Format a pixi dependency pin as a conda/mamba match spec."""
     if dep_name == "max":
-        return "max ==26.8.0.dev2026111105"
+        return max_spec
     if not pin or pin == "*":
         return dep_name
     if pin[0] in "=><!":
@@ -103,6 +118,7 @@ rendered = template.render(
     homepage=homepage,
     license=license_str,
     summary=summary,
+    max_spec=max_spec,
     dependencies=run_dependencies,
 )
 

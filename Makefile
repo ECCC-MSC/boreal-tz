@@ -1,8 +1,7 @@
 PIXI_CHECK := $(shell command -v pixi 2> /dev/null)
-PIXI_DOT ?= $(PIXI_SSM)
-PIXI_CMD := $(if $(PIXI_CHECK),pixi,. r.load.dot $(PIXI_DOT) && pixi)
+PIXI_CMD := $(if $(PIXI_CHECK),pixi,. r.load.dot "$${PIXI_SSM:-}" && pixi)
 
-.PHONY: test lint typecheck build-mojo rebuild-asset check-upstream bench conda-build conda-test test-publish test-publish-build index-channel ssm-package ssm-deploy clean help
+.PHONY: test lint typecheck build-mojo rebuild-asset check-upstream bench conda-build conda-test test-publish test-publish-build index-channel clean help
 
 test:
 	$(PIXI_CMD) run -e dev test
@@ -41,13 +40,6 @@ test-publish-build:
 index-channel:
 	$(PIXI_CMD) run -e packaging index-channel
 
-ssm-package:
-	$(PIXI_CMD) install -e packaging
-	$(PIXI_CMD) run -e packaging ssm-package
-
-ssm-deploy:
-	$(PIXI_CMD) run -e packaging ssm-deploy
-
 clean:
 	@if [ -n "$$CI" ]; then \
 		rm -rf .pixi .pixi-home .cache build dist; \
@@ -59,4 +51,5 @@ clean:
 help:
 	@echo "test / lint / typecheck — editable pixi -e dev"
 	@echo "build-mojo / rebuild-asset / check-upstream / bench"
-	@echo "conda-build / conda-test / test-publish / ssm-package / ssm-deploy"
+	@echo "conda-build / conda-test / test-publish"
+	@echo "Publishing is handled by GitLab CI (CMDS/ci-components/conda-publish@v1.1.0)."

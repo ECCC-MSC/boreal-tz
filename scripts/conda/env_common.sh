@@ -3,10 +3,14 @@
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
-export BOREAL_TZ_PUBLISH_DIR="${BOREAL_TZ_PUBLISH_DIR:-}"
-export BOREAL_TZ_PUBLISH_GROUP="${BOREAL_TZ_PUBLISH_GROUP:-eccc_cmd_shared}"
+export BOREAL_TZ_PUBLISH_DIR="${BOREAL_TZ_PUBLISH_DIR:-${CMC_PUBLISH_DIR:-}}"
+export BOREAL_TZ_PUBLISH_GROUP="${BOREAL_TZ_PUBLISH_GROUP:-}"
 export BOREAL_TZ_PUBLISH_SSH_TARGET="${BOREAL_TZ_PUBLISH_SSH_TARGET:-}"
-export BOREAL_TZ_PROD_CHANNEL="${BOREAL_TZ_PROD_CHANNEL:-file://${BOREAL_TZ_PUBLISH_DIR}}"
+if [[ -n "${BOREAL_TZ_PUBLISH_DIR}" ]]; then
+  export BOREAL_TZ_PROD_CHANNEL="${BOREAL_TZ_PROD_CHANNEL:-file://${BOREAL_TZ_PUBLISH_DIR}}"
+else
+  export BOREAL_TZ_PROD_CHANNEL="${BOREAL_TZ_PROD_CHANNEL:-}"
+fi
 export BOREAL_TZ_MAX_CHANNEL="${BOREAL_TZ_MAX_CHANNEL:-https://conda.modular.com/max-nightly}"
 
 _resolve_conda_output() {
@@ -30,7 +34,7 @@ conda_ci_channel_args() {
 }
 
 load_mamba() {
-  local mamba_dot="${MAMBA_SSM_PATH:-}"
+  local mamba_dot="${CMC_MAMBA_DOT:-}"
   if command -v conda >/dev/null 2>&1; then
     return 0
   fi

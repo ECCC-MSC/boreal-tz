@@ -110,12 +110,12 @@ polars = ">=1.0"
 dask = ">=2024.1"
 zarr = ">=2.18,<3"
 netcdf4 = "*"
-aether = ">=2026.9"
+aether = ">=2026.12.4"
+boreal-io = ">=2026.12.10"
 
 [tool.pixi.feature.dev.pypi-dependencies]
 ruff = ">=0.16.2,<0.17"
 ty = ">=0.0.69,<0.0.70"
-boreal-io = { path = "../boreal-io", editable = true }
 
 [tool.pixi.feature.packaging.dependencies]
 hatch = "*"
@@ -156,13 +156,11 @@ conda-build = "bash scripts/conda/build.sh"
 conda-test = "bash scripts/conda/test_package.sh"
 test-publish = "bash scripts/conda/test_publish.sh"
 index-channel = "bash scripts/conda/index_channel.sh"
-ssm-package = "bash scripts/ssm/make_ssm_package.sh"
-ssm-deploy = "bash scripts/ssm/deploy_ssm_package.sh"
 
 [tool.boreal-tz]
 conda_output = "build/channel"
 publish_dir = ""
-publish_group = "eccc_cmd_shared"
+publish_group = ""
 fortiers_owner = "fortiers"
 fortiers_channel = ""
 

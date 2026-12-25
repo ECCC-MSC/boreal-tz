@@ -33,10 +33,6 @@ export CONDA_TEST_CHANNEL="${CHANNEL_ROOT}"
 work="$(pixi_conda_test_workdir "${PY}")-${SOURCE}"
 rm -rf "${work}"
 
-cat > "${work}_prep" <<EOF
-EOF
-rm -f "${work}_prep"
-
 mkdir -p "${work}"
 cat > "${work}/pixi.toml" <<EOF
 [workspace]

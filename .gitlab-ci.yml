@@ -1,21 +1,15 @@
 include:
-  - component: $CI_SERVER_FQDN/CMDS/ci-components/conda-publish@v1.0.2
+  - component: $CI_SERVER_FQDN/CMDS/ci-components/conda-publish@v1.1.0
     inputs:
       package_name: boreal-tz
       noarch: false
-      mamba_ssm_path: "${MAMBA_SSM_PATH:-}"
 
 variables:
   ORD_SOUMET_CPUS: "4"
   ORD_SOUMET_M: "12G"
   ORD_SOUMET_TMPFS: "4096"
-  BOREAL_TZ_PUBLISH_DIR: ""
-  BOREAL_TZ_PUBLISH_GROUP: "eccc_cmd_shared"
   BOREAL_TZ_TEST_ENV: "boreal-tz-test-${CI_JOB_ID}"
   BOREAL_TZ_PYTHON_VERSIONS: "3.12 3.13 3.14"
-  BOREAL_TZ_FORTIERS_OWNER: "fortiers"
-  BOREAL_TZ_FORTIERS_CHANNEL: ""
-  BOREAL_TZ_SECRETS_FILE: "${CMC_CI_SECRETS_FILE:-}"
   CONDA_OVERRIDE_ARCHSPEC: "x86_64"
   CONDA_OVERRIDE_CUDA: ""
   PIXI_HOME: "${CI_PROJECT_DIR}/.pixi-home"
@@ -28,11 +22,18 @@ stages:
   - conda_test
   - conda_publish
   - conda_verify
-  - ssm_deploy
+
+.rules_ci_jobs:
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/'
+      when: never
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+    - if: '$CI_PIPELINE_SOURCE == "web"'
 
 .rules_conda_jobs:
   rules:
-    - if: '$CI_COMMIT_TAG =~ /^v20\d{2}\.\d+\.\d+$/'
+    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/'
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: '$CI_PIPELINE_SOURCE == "push"'
     - if: '$CI_PIPELINE_SOURCE == "web"'
@@ -41,48 +42,32 @@ stages:
 
 .setup_pixi_u3:
   before_script:
-    - export http_proxy="${HTTP_PROXY:-}"
-    - export https_proxy="${HTTPS_PROXY:-}"
-    - # set HTTP_PROXY in runner env if required
-    - # set HTTPS_PROXY in runner env if required
+    - export http_proxy="${http_proxy:-${HTTP_PROXY:-}}"
+    - export https_proxy="${https_proxy:-${HTTPS_PROXY:-}}"
+    - export HTTP_PROXY="${HTTP_PROXY:-${http_proxy}}"
+    - export HTTPS_PROXY="${HTTPS_PROXY:-${https_proxy}}"
     - export PIXI_HOME="${CI_PROJECT_DIR}/.pixi-home"
     - export XDG_CACHE_HOME="${CI_PROJECT_DIR}/.cache"
-    - . r.load.dot ${PIXI_SSM:-}
+    - . r.load.dot "${PIXI_SSM:-}"
     - cd "${CI_PROJECT_DIR}"
-    - |
-      SIB="${CI_PROJECT_DIR}/../boreal-io"
-      if [[ ! -f "${SIB}/pyproject.toml" ]]; then
-        rm -rf "${SIB}"
-        git clone --depth 1 "https://github.com/ECCC-MSC/boreal-io.git" "${SIB}" || true
-      fi
 
 lint:
+  extends: .rules_ci_jobs
   stage: lint
-  rules:
-    - if: '$CI_COMMIT_TAG =~ /^v20\d{2}\.\d+\.\d+$/'
-      when: never
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-    - if: '$CI_PIPELINE_SOURCE == "push"'
-    - if: '$CI_PIPELINE_SOURCE == "web"'
   before_script:
-    - source ${ORDENV_PROFILE:-}
+    - source "${CMC_ORDENV_PROFILE:-}"
     - !reference [.setup_pixi_u3, before_script]
     - pixi install -e dev
   script:
     - pixi run -e dev lint
 
 test-unit:
+  extends: .rules_ci_jobs
   stage: test
-  rules:
-    - if: '$CI_COMMIT_TAG =~ /^v20\d{2}\.\d+\.\d+$/'
-      when: never
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-    - if: '$CI_PIPELINE_SOURCE == "push"'
-    - if: '$CI_PIPELINE_SOURCE == "web"'
   variables:
     CMC_IO_NO_MOJO_WARMUP: "1"
   before_script:
-    - source ${ORDENV_PROFILE:-}
+    - source "${CMC_ORDENV_PROFILE:-}"
     - !reference [.setup_pixi_u3, before_script]
     - pixi install -e dev
   script:
@@ -100,7 +85,7 @@ check-upstream-boundaries:
       allow_failure: true
   stage: test
   before_script:
-    - source ${ORDENV_PROFILE:-}
+    - source "${CMC_ORDENV_PROFILE:-}"
     - !reference [.setup_pixi_u3, before_script]
     - pixi install -e dev
   script:
@@ -113,14 +98,14 @@ conda-build:
   variables:
     GIT_DEPTH: "0"
   before_script:
-    - source ${ORDENV_PROFILE:-}
+    - source "${CMC_ORDENV_PROFILE:-}"
     - !reference [.setup_pixi_u3, before_script]
     - pixi install -e packaging
     - git fetch --tags --unshallow 2>/dev/null || git fetch --tags origin 2>/dev/null || true
     - git checkout -- pixi.lock 2>/dev/null || true
   script:
     - |
-      if [[ "${CI_COMMIT_TAG:-}" =~ ^v20[0-9]{2}\.[0-9]+\.[0-9]+$ ]]; then
+      if [[ "${CI_COMMIT_TAG:-}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
         export SETUPTOOLS_SCM_PRETEND_VERSION="${CI_COMMIT_TAG#v}"
         export HATCH_VCS_PRETEND_VERSION="${CI_COMMIT_TAG#v}"
       fi
@@ -137,7 +122,7 @@ conda-test:
     - job: conda-build
       artifacts: true
   before_script:
-    - source ${ORDENV_PROFILE:-}
+    - source "${CMC_ORDENV_PROFILE:-}"
     - !reference [.setup_pixi_u3, before_script]
     - pixi install -e packaging
   script:
@@ -154,30 +139,13 @@ conda-test-publish:
     - job: conda-publish-internal
       optional: true
   rules:
-    - if: '$CI_COMMIT_TAG =~ /^v20\d{2}\.\d+\.\d+$/'
+    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/'
       when: on_success
     - when: manual
       allow_failure: true
   before_script:
-    - source ${ORDENV_PROFILE:-}
+    - source "${CMC_ORDENV_PROFILE:-}"
     - !reference [.setup_pixi_u3, before_script]
     - pixi install -e packaging
   script:
     - make -C "${CI_PROJECT_DIR}" test-publish
-
-ssm-deploy-release:
-  stage: ssm_deploy
-  rules:
-    - if: '$CI_COMMIT_TAG =~ /^v20\d{2}\.\d+\.\d+$/'
-  variables:
-    GIT_DEPTH: "0"
-    BOREAL_TZ_PUBLISH_SSH_TARGET: ""
-  before_script:
-    - source ${ORDENV_PROFILE:-}
-    - !reference [.setup_pixi_u3, before_script]
-    - pixi install -e packaging
-    - git fetch --tags --unshallow 2>/dev/null || git fetch --tags origin 2>/dev/null || true
-  script:
-    - bash "${CI_PROJECT_DIR}/scripts/conda/assert_release_version.sh"
-    - make -C "${CI_PROJECT_DIR}" ssm-package
-    - make -C "${CI_PROJECT_DIR}" ssm-deploy
